@@ -1,0 +1,33 @@
+# Requirements pour le projet NILM
+# Installation : pip install -r requirements.txt
+
+# Core Data Science
+numpy>=1.21.0
+pandas>=1.3.0
+scipy>=1.7.0
+
+# NILM Framework
+nilmtk>=0.4.0
+
+# Machine Learning
+scikit-learn>=1.0.0
+xgboost>=1.5.0
+lightgbm>=3.3.0
+
+# Visualization
+matplotlib>=3.4.0
+seaborn>=0.11.0
+
+# Utilities
+tqdm>=4.62.0
+joblib>=1.1.0
+
+# Jupyter (optionnel)
+jupyter>=1.0.0
+ipykernel>=6.0.0
+ipywidgets>=7.6.0
+
+# Development (optionnel)
+pytest>=6.2.0
+black>=21.0
+flake8>=3.9.0

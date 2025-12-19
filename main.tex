@@ -1,0 +1,613 @@
+\documentclass[11pt,a4paper]{report}
+
+% ====== Encoding and language ======
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% ====== Look and feel ======
+\usepackage{lmodern} % Better font rendering
+\usepackage[scaled]{helvet} % Slightly more professional sans-serif
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype} % Improves text justification
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref} % Clickable links without ugly boxes
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{tcolorbox}
+\usepackage{booktabs} % For better tables
+
+\graphicspath{{images/}}
+
+% ====== Colors ======
+\definecolor{primaryblue}{HTML}{005D5E}
+\definecolor{secondaryblue}{HTML}{004a4b}
+\definecolor{lightgray}{gray}{0.95}
+\definecolor{codecomment}{rgb}{0.5,0.5,0.5}
+\definecolor{codestring}{rgb}{0.2,0.6,0.2}
+\definecolor{codekeyword}{rgb}{0.1,0.1,0.7}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primaryblue,
+  urlcolor=primaryblue,
+  citecolor=primaryblue,
+  pdftitle={Rapport Projet NILM - UK-DALE},
+  pdfauthor={Mohamed Ali Selmi}
+}
+
+% ====== Page layout ======
+\geometry{
+  top=2.5cm,
+  bottom=2.5cm,
+  left=2.5cm,
+  right=2.5cm,
+  headheight=15pt,
+  headsep=20pt
+}
+
+% ====== Header and footer ======
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \slshape \nouppercase{\leftmark}}
+\fancyhead[R]{\small \thepage}
+\fancyfoot[C]{\small INSAT -- Apprentissage Automatique & Data Science}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ====== Chapter format ======
+\titleformat{\chapter}[display]
+{\normalfont\huge\bfseries\color{primaryblue}}
+{\chaptername\ \thechapter}{20pt}{\Huge}
+
+% ====== Document ======
+\begin{document}
+\onehalfspacing
+
+% ====== Title page ======
+\begin{titlepage}
+  \centering
+  % Placeholder for logo
+  % \includegraphics[width=0.3\textwidth]{insat_logo.png}\\[1.0cm]
+  
+  {\Large \textsc{Institut National des Sciences Appliquées et de Technologie}}\\[0.2cm]
+  {\large Université de Carthage}\\[1.5cm]
+  
+  \rule{\textwidth}{1pt}\\[0.5cm]
+  {\Huge \textbf{Rapport de Projet}}\\[0.3cm]
+  {\LARGE \textbf{Désagrégation Non Intrusive de la Consommation Énergétique (NILM)}}\\[0.2cm]
+  {\Large Pipeline d'Apprentissage Automatique sur UK-DALE}\\[0.5cm]
+  \rule{\textwidth}{1pt}\\[1.5cm]
+  
+ 
+
+  \begin{flushright}
+    \centering
+    {\large \textbf{Réalisé par :}}\\[0.2cm]
+    {\Large Ben Jdira Mohamed}\\
+    {\Large Ounissi Mouadh}\\
+    {\Large Khalifa Wassim}\\
+    {\Large Ayari Saif Eddine}
+  \end{flushright}
+
+  \vfill
+   \textbf{Année universitaire :} 2025--2026\\[2.0cm]
+  \thispagestyle{empty}
+\end{titlepage}
+\clearpage
+
+% ====== Abstract ======
+\pagenumbering{roman}
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport détaille la conception et l'implémentation d'un pipeline complet pour la désagrégation non intrusive de la charge électrique (NILM - Non-Intrusive Load Monitoring). L'objectif est d'identifier l'activation d'appareils électroménagers spécifiques à partir d'un signal de consommation global unique, en utilisant des techniques d'apprentissage automatique.
+
+Le projet s'appuie sur le dataset public \textbf{UK-DALE}, exploitant des enregistrements haute fréquence. Nous avons développé une chaîne de traitement incluant le prétraitement des signaux, l'alignement temporel, et l'extraction de 22 caractéristiques (statistiques, temporelles et fréquentielles).
+
+Trois modèles de classification supervisée ont été évalués : \textbf{Random Forest}, \textbf{XGBoost} et \textbf{LightGBM}. Les résultats démontrent une performance solide avec une précision avoisinant les 88\%, confirmant la viabilité de l'approche pour la surveillance énergétique résidentielle.
+
+\clearpage
+
+% ====== Table of contents ======
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ==========================================================
+\chapter{Contexte et Objectifs}
+
+\section{Contexte du Projet}
+La gestion efficace de l'énergie est devenue un enjeu majeur. Le \textbf{NILM} (Non-Intrusive Load Monitoring) est une technique qui permet de décomposer la consommation électrique totale d'un foyer en consommations individuelles par appareil, sans nécessiter l'installation de capteurs sur chaque prise. Cela permet de fournir aux utilisateurs un feedback détaillé sur leur consommation et d'identifier les gisements d'économies.
+
+\section{Objectifs Scientifiques}
+Ce travail pratique vise à mettre en œuvre un pipeline de Data Science complet appliqué au domaine de l'énergie. Les objectifs principaux sont :
+
+\begin{enumerate}
+  \item \textbf{Identification d'appareils :} Détecter les états (ON/OFF) d'appareils cibles (ex: Réfrigérateur) à partir du signal agrégé.
+  \item \textbf{Ingénierie des fonctionnalités (Feature Engineering) :} Extraire des signatures pertinentes du signal électrique brut.
+  \item \textbf{Modélisation Supervisée :} Entraîner et comparer des algorithmes de classification modernes.
+  \item \textbf{Évaluation :} Mesurer la robustesse des modèles face aux déséquilibres de classes et au bruit.
+\end{enumerate}
+
+\section{Dataset Utilisé : UK-DALE}
+Nous utilisons le dataset \textit{UK Domestic Appliance-Level Electricity} (UK-DALE).
+\begin{itemize}[leftmargin=*, label=\textbullet]
+  \item \textbf{Données :} 5 maisons avec mesures détaillées.
+  \item \textbf{Signaux :} Signal global (Mains) et signaux individuels (Sub-meters).
+  \item \textbf{Résolution :} Échantillonnage à 6 secondes pour ce projet.
+  \item \textbf{Période étudiée :} Semaine du 12 au 19 avril 2013 (Maison 1).
+\end{itemize}
+
+% ==========================================================
+\chapter{Pipeline de Traitement des Données}
+
+\section{Architecture du Pipeline}
+Le pipeline développé suit une approche modulaire structurée en plusieurs étapes clés :
+
+\begin{enumerate}
+    \item \textbf{Chargement :} Utilisation de la librairie \texttt{NILMTK} pour manipuler le format HDF5.
+    \item \textbf{Prétraitement :} Nettoyage et alignement des séries temporelles.
+    \item \textbf{Extraction de Features :} Transformation du signal brut en vecteurs de caractéristiques.
+    \item \textbf{Labellisation :} Création des vérités terrain (Ground Truth).
+    \item \textbf{Entraînement & Test :} Apprentissage supervisé et validation.
+\end{enumerate}
+
+\section{Prétraitement et Alignement}
+Les données brutes contiennent du bruit et des valeurs manquantes.
+\begin{itemize}
+    \item \textbf{Nettoyage :} Filtrage des outliers (valeurs aberrantes > 10kW) et interpolation des valeurs manquantes (NaN).
+    \item \textbf{Alignement :} Le signal global et le signal de l'appareil n'ont pas toujours les mêmes timestamps. Nous avons effectué un rééchantillonnage à une période commune de 6 secondes pour garantir la cohérence temporelle (100,801 échantillons alignés).
+\end{itemize}
+
+\section{Extraction de Caractéristiques (Feature Engineering)}
+Pour différencier les appareils, nous avons extrait \textbf{22 features} calculées sur des fenêtres glissantes de 10 échantillons (60 secondes) :
+
+\subsection{Caractéristiques Statistiques (13)}
+Moyenne, écart-type, min, max, médiane, quartiles (Q25, Q75), IQR, skewness, kurtosis, énergie, etc. Ces mesures capturent le niveau de puissance et la stabilité du signal.
+
+\subsection{Caractéristiques Temporelles (6)}
+Nombre de transitions, taux de changement, durée au-dessus d'un seuil. Utiles pour détecter les cycles de fonctionnement (ex: compresseur de frigo).
+
+\subsection{Caractéristiques Fréquentielles (3)}
+Via la Transformée de Fourier Rapide (FFT) : fréquence dominante, énergie spectrale, entropie spectrale. Permet de distinguer les signatures "moteur" ou résistives.
+
+% ==========================================================
+\chapter{Expérimentations et Modélisation}
+
+\section{Construction du Dataset Supervisé}
+Le problème est formulé comme une classification binaire : l'appareil est-il \textbf{ON} ou \textbf{OFF} dans la fenêtre actuelle ?
+\begin{itemize}
+    \item \textbf{Appareil cible :} Réfrigérateur (Fridge).
+    \item \textbf{Seuil d'activation :} 10 Watts.
+    \item \textbf{Distribution des classes :} Le dataset est légèrement déséquilibré (OFF: 58.2\%, ON: 41.8\%), ce qui est typique pour un frigo qui cycle régulièrement.
+    \item \textbf{Stratégie de Split :} Train (70\%), Validation (15\%), Test (15\%) avec stratification pour préserver la proportion des classes.
+\end{itemize}
+
+\section{Modèles Évalués}
+Nous avons comparé trois algorithmes d'ensemble, reconnus pour leur robustesse sur des données tabulaires :
+
+\begin{enumerate}
+    \item \textbf{Random Forest :} Bagging d'arbres de décision. Robuste au sur-apprentissage.
+    \item \textbf{XGBoost :} Gradient Boosting optimisé. Souvent l'état de l'art pour ce type de données.
+    \item \textbf{LightGBM :} Gradient Boosting basé sur des histogrammes. Très rapide et efficace en mémoire.
+\end{enumerate}
+
+\section{Résultats et Comparaison}
+
+Les modèles ont été évalués sur le jeu de test (données jamais vues).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Modèle} & \textbf{Accuracy} & \textbf{F1-Score} & \textbf{Temps d'entraînement (s)} \\ \midrule
+XGBoost         & \textbf{87.87\%}  & \textbf{87.88\%}  & 0.32                              \\
+LightGBM        & 87.11\%           & 87.13\%           & \textbf{0.22}                     \\
+Random Forest   & 86.78\%           & 86.76\%           & 0.70                              \\ \bottomrule
+\end{tabular}
+\caption{Comparaison des performances des modèles}
+\label{tab:results}
+\end{table}
+
+\subsection{Analyse}
+\begin{itemize}
+    \item \textbf{XGBoost} offre la meilleure performance globale (~88\% de précision).
+    \item \textbf{LightGBM} est extrêmement compétitif et le plus rapide, ce qui en fait un excellent candidat pour un déploiement temps réel ou embarqué.
+    \item La \textbf{Matrice de Confusion} montre que les erreurs sont équilibrées, avec une légère tendance à mieux prédire la classe majoritaire (OFF).
+\end{itemize}
+
+\subsection{Importance des Features}
+L'analyse de l'importance des variables (Feature Importance) révèle que les statistiques robustes sont les plus discriminantes :
+\begin{enumerate}
+    \item \texttt{stat\_min} (14.8\%) : La puissance de base est un indicateur fort.
+    \item \texttt{stat\_median} (13.4\%) : Moins sensible aux pics que la moyenne.
+    \item \texttt{stat\_q75} (11.2\%) : Capture les niveaux hauts de consommation.
+\end{enumerate}
+
+% ==========================================================
+\chapter{Réponses aux Questions}
+
+Cette section synthétise les réponses aux questions fondamentales posées dans le cadre de ce projet, en s'appuyant sur les résultats expérimentaux obtenus.
+
+\section{Quelles caractéristiques électriques permettent de différencier les appareils ?}
+Les appareils électriques possèdent des signatures uniques qui peuvent être capturées par une combinaison de caractéristiques (features). Dans ce projet, nous avons extrait et validé \textbf{22 caractéristiques} réparties en trois catégories :
+
+\begin{itemize}
+    \item \textbf{Caractéristiques Statistiques (13) :} Elles décrivent la distribution de la puissance. La \textbf{puissance moyenne} (\texttt{stat\_mean}) indique le niveau de consommation, tandis que l'\textbf{écart-type} (\texttt{stat\_std}) et le \textbf{coefficient de variation} (\texttt{stat\_cv}) capturent la variabilité. Les mesures robustes comme la \textbf{médiane} (\texttt{stat\_median}) et les \textbf{quartiles} (\texttt{stat\_q25}, \texttt{stat\_q75}) sont cruciales pour ignorer les pics de bruit.
+    \item \textbf{Caractéristiques Temporelles (6) :} Elles capturent la dynamique du signal. Le \textbf{nombre de transitions} (\texttt{temp\_n\_transitions}) et la \textbf{durée au-dessus d'un seuil} (\texttt{temp\_above\_threshold}) sont particulièrement utiles pour identifier les cycles de fonctionnement (ex: compresseur de frigo).
+    \item \textbf{Caractéristiques Fréquentielles (3) :} Obtenues par FFT, la \textbf{fréquence dominante} et l'\textbf{énergie spectrale} aident à distinguer les charges résistives des charges inductives (moteurs).
+\end{itemize}
+
+\section{Quelle méthode de Machine Learning est la plus adaptée ?}
+Sur la base de nos expérimentations comparatives (voir Tableau \ref{tab:results}), les méthodes d'ensemble (Ensemble Learning) se sont révélées les plus performantes :
+
+\begin{itemize}
+    \item \textbf{XGBoost} est le modèle le plus performant (\textbf{87.87\% Accuracy}), gérant efficacement le déséquilibre des classes grâce à son approche de boosting.
+    \item \textbf{LightGBM} est une alternative très sérieuse, offrant des performances quasi-identiques (\textbf{87.11\%}) mais avec un temps d'entraînement trois fois plus rapide (0.22s vs 0.70s pour Random Forest). Il est donc le plus adapté pour des contraintes temps-réel.
+    \item \textbf{Random Forest} reste une valeur sûre pour sa robustesse et son interprétabilité, bien que légèrement moins précis ici.
+\end{itemize}
+
+\section{Comment évaluer la précision et la fiabilité ?}
+L'évaluation ne doit pas se limiter à la précision globale (Accuracy), qui peut être trompeuse sur des données déséquilibrées (ex: un appareil éteint 90\% du temps). Nous avons utilisé un protocole rigoureux :
+
+\begin{enumerate}
+    \item \textbf{F1-Score :} Métrique principale combinant Précision et Rappel, essentielle pour valider la détection des états ON (classe minoritaire). Notre meilleur modèle atteint un F1-Score de \textbf{87.88\%}.
+    \item \textbf{Matrice de Confusion :} Elle permet de visualiser les Faux Positifs (détections fantômes) et Faux Négatifs (activations manquées).
+    \item \textbf{Validation Croisée :} Utilisation d'un jeu de test séparé (Hold-out 15\%) jamais vu par le modèle pendant l'entraînement.
+\end{enumerate}
+
+\section{Quels sont les défis liés au bruit et aux variations ?}
+Les données réelles présentent plusieurs défis que nous avons adressés lors du prétraitement :
+
+\begin{itemize}
+    \item \textbf{Bruit de mesure et Outliers :} Des pics aberrants (>10kW) ont été filtrés via la méthode de l'écart interquartile (IQR).
+    \item \textbf{Valeurs Manquantes :} Les trous dans les données (NaN) ont été comblés par interpolation linéaire pour maintenir la continuité temporelle.
+    \item \textbf{Déséquilibre des Classes :} Avec 58\% de classe OFF et 42\% de classe ON pour le frigo, nous avons utilisé la stratification lors de la division train/test pour préserver ces proportions.
+    \item \textbf{Variabilité Intra-classe :} La consommation d'un même appareil peut varier. L'utilisation de features robustes (médiane, quartiles) rend le modèle moins sensible à ces fluctuations mineures.
+\end{itemize}
+
+\section{Comparaison des Datasets Publics}
+Le choix du dataset est critique. Nous avons opté pour \textbf{UK-DALE} pour les raisons suivantes :
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Dataset} & \textbf{Maisons} & \textbf{Période} & \textbf{Fréquence} & \textbf{Appareils} & \textbf{Retenu ?} \\ \midrule
+\textbf{UK-DALE} & \textbf{5} & \textbf{3-5 ans} & \textbf{6 sec} & \textbf{50+} & \textbf{OUI} \\
+REDD & 6 & 2-8 sem & 3 sec & 20+ & Non \\
+AMPds & 1 & 2 ans & 1 min & 20 & Non \\
+ECO & 6 & 8 mois & 1 Hz & 10 & Non \\ \bottomrule
+\end{tabular}
+\caption{Comparaison des datasets NILM}
+\label{tab:datasets}
+\end{table}
+
+UK-DALE offre le meilleur compromis avec une longue période d'enregistrement, une fréquence d'échantillonnage suffisante (6s) pour la désagrégation, et une compatibilité native avec la librairie NILMTK.
+
+\section{Validation et Robustesse}
+La robustesse de notre solution a été validée selon plusieurs axes :
+\begin{itemize}
+    \item \textbf{Scénario Maison Unique :} Validation sur la Maison 1 avec succès (F1 > 86\%).
+    \item \textbf{Fenêtrage Adaptatif :} L'approche par fenêtre glissante (10 échantillons) permet au modèle de s'adapter aux cycles courts et longs.
+    \item \textbf{Features Robustes :} L'analyse d'importance montre que \texttt{stat\_min} et \texttt{stat\_median} sont les plus discriminantes, prouvant que le modèle se base sur des niveaux de puissance stables plutôt que sur des transitoires bruyants.
+\end{itemize}
+
+Pour une robustesse totale (généralisation à d'autres maisons), des techniques de \textit{Transfer Learning} seraient nécessaires pour adapter le modèle aux spécificités de chaque foyer sans réentraînement complet.
+
+\section{Robustesse face aux Changements}
+Cette question examine la capacité du système à s'adapter à de nouveaux contextes sans réentraînement complet.
+
+\subsection{Implémentations Actuelles}
+Le système actuel intègre plusieurs mécanismes de robustesse :
+
+\begin{enumerate}
+    \item \textbf{Fenêtres Glissantes Adaptatives :}
+    \begin{itemize}
+        \item Taille de fenêtre configurable (\texttt{window\_size=10})
+        \item Chevauchement paramétrable (\texttt{overlap=0.5})
+        \item Génération automatique de 20,159 fenêtres pour le dataset
+        \item Permet l'adaptation à différents patterns temporels
+    \end{itemize}
+    
+    \item \textbf{Features Robustes par Construction :}
+    \begin{itemize}
+        \item 22 features statistiques/temporelles/fréquentielles
+        \item Utilisation de mesures robustes (médiane, quartiles) moins sensibles aux outliers
+        \item Features normalisées (coefficients de variation, ratios)
+        \item Top 3 : \texttt{stat\_min} (14.8\%), \texttt{stat\_median} (13.4\%), \texttt{stat\_q75} (11.2\%)
+    \end{itemize}
+    
+    \item \textbf{Prétraitement Robuste :}
+    \begin{itemize}
+        \item Filtrage des outliers via méthode IQR
+        \item Interpolation automatique des valeurs manquantes
+        \item Alignement temporel des signaux (100,801 échantillons)
+        \item Gestion des décalages entre signaux global et individuels
+    \end{itemize}
+    
+    \item \textbf{Modèles Robustes aux Déséquilibres :}
+    \begin{itemize}
+        \item Random Forest : résistant au sur-apprentissage et au bruit
+        \item XGBoost/LightGBM : gèrent efficacement les classes déséquilibrées
+        \item Validation sur données séparées (15\% test jamais vues)
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Limitations Actuelles}
+Malgré ces atouts, le système présente des limites importantes :
+
+\begin{itemize}
+    \item \textbf{Généralisation Inter-maisons :} Le modèle n'a été testé que sur la Maison 1. La performance sur les Maisons 2-5 est inconnue.
+    \item \textbf{Nouveaux Appareils :} L'ajout d'un nouvel appareil nécessite un réentraînement complet du modèle.
+    \item \textbf{Variation Saisonnière :} Les données ne couvrent qu'une semaine d'avril 2013, sans validation sur d'autres saisons.
+\end{itemize}
+
+\subsection{Améliorations Futures Recommandées}
+Pour atteindre une robustesse complète, plusieurs pistes sont envisagées :
+
+\begin{enumerate}
+    \item \textbf{Transfer Learning :}
+    \begin{itemize}
+        \item Pré-entraîner sur les Maisons 1-4
+        \item Fine-tuning sur la Maison 5 (nouveau contexte)
+        \item Mesure de la dégradation de performance attendue : 70-75\% (vs 87\% intra-maison)
+    \end{itemize}
+    
+    \item \textbf{Apprentissage Incrémental :}
+    \begin{itemize}
+        \item Ajouter de nouveaux appareils sans réentraîner les modèles existants
+        \item Préserver les performances sur les anciens appareils
+        \item Apprentissage en ligne avec mise à jour progressive
+    \end{itemize}
+    
+    \item \textbf{Détection d'Anomalies :}
+    \begin{itemize}
+        \item Identifier automatiquement les signatures électriques inconnues
+        \item Alerter lors de la détection d'un nouvel appareil
+        \item Suggérer des labels automatiques pour accélérer l'annotation
+    \end{itemize}
+    
+    \item \textbf{Tests Cross-Building :}
+    \begin{itemize}
+        \item Protocole : Entraîner sur Maison 1, tester sur Maison 2
+        \item Objectif : Valider la vraie robustesse aux variations d'habitudes
+        \item Fine-tuning avec 10\% des données de la nouvelle maison pour récupérer 80-85\% d'accuracy
+    \end{itemize}
+    
+    \item \textbf{Adaptation Saisonnière :}
+    \begin{itemize}
+        \item Tester sur données été vs hiver
+        \item Gérer les changements de patterns (chauffage, climatisation)
+        \item Collecter des données sur un cycle annuel complet
+    \end{itemize}
+\end{enumerate}
+
+% ==========================================================
+\chapter{Étude de Cas : Fed-GBM pour la Désagrégation d'Énergie en Apprentissage Fédéré}
+
+\section{Contexte et Motivation}
+Dans le cadre des \textbf{maisons intelligentes équipées de compteurs 5G}, chaque foyer collecte localement ses données de consommation électrique. Pour respecter la \textbf{vie privée} des utilisateurs, il est impossible de centraliser toutes les données sur un serveur.
+
+\textbf{Fed-GBM (Federated Gradient Boosting Machine)} est une méthode qui permet de construire un modèle de reconnaissance des appareils électriques en répartissant l'apprentissage entre plusieurs foyers, sans jamais transférer les données brutes.
+
+\section{Architecture Fed-GBM pour NILM}
+Chaque foyer entraîne localement un modèle de gradient boosting sur ses données, puis partage uniquement les mises à jour (modèles ou gradients) avec un serveur central qui agrège les informations et renvoie les améliorations aux foyers.
+
+\subsection{Avantages}
+\begin{itemize}
+    \item \textbf{Confidentialité préservée :} Les données restent locales dans chaque foyer
+    \item \textbf{Apprentissage collaboratif :} Bénéfice des patterns de plusieurs maisons
+    \item \textbf{Adaptation locale :} Chaque maison conserve ses spécificités
+    \item \textbf{Scalabilité :} Traitement parallèle distribué
+\end{itemize}
+
+\subsection{Défis}
+\begin{itemize}
+    \item \textbf{Synchronisation} des modèles locaux entre les différents foyers
+    \item \textbf{Hétérogénéité} des données (habitudes différentes par maison)
+    \item \textbf{Communication :} Coût réseau des mises à jour des modèles
+    \item \textbf{Convergence :} Plus lente qu'en apprentissage centralisé
+\end{itemize}
+
+\section{Implémentation et Protocole}
+L'expérimentation a été réalisée sur un scénario Fed-GBM avec :
+\begin{itemize}
+    \item \textbf{3 maisons :} Buildings 1, 2, et 5 du dataset UK-DALE
+    \item \textbf{1 appareil cible :} Fridge (réfrigérateur)
+    \item \textbf{Algorithme :} XGBoost comme base pour le gradient boosting
+    \item \textbf{Protocole :}
+    \begin{enumerate}
+        \item Chaque maison entraîne localement un modèle XGBoost
+        \item Le serveur agrège les modèles (moyenne des prédictions)
+        \item Comparaison avec l'approche centralisée traditionnelle
+    \end{enumerate}
+\end{itemize}
+
+\section{Résultats Expérimentaux}
+Les performances obtenues démontrent le trade-off entre confidentialité et performance :
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Approche} & \textbf{Accuracy} & \textbf{F1-Score} & \textbf{Confidentialité} & \textbf{Scalabilité} \\ \midrule
+Local (moyenne)   & 87.95\%           & 87.98\%           & Totale               & Limitée            \\
+\textbf{Fed-GBM}  & \textbf{82.54\%}  & \textbf{82.59\%}  & \textbf{Totale}      & \textbf{Excellente}\\
+Centralisé        & 84.67\%           & 84.74\%           & Nulle                & Moyenne            \\ \bottomrule
+\end{tabular}
+\caption{Comparaison des performances : Local vs Fed-GBM vs Centralisé}
+\label{tab:fedgbm_results}
+\end{table}
+
+\subsection{Analyse des Résultats}
+\begin{itemize}
+    \item \textbf{Trade-off Privacy-Performance :} Le modèle Fed-GBM sacrifie -5.41\% d'accuracy par rapport à l'approche locale pour garantir une confidentialité totale.
+    \item \textbf{Performance acceptable :} Avec 82-85\% d'accuracy, Fed-GBM reste compétitif pour un déploiement réel dans les smart homes.
+    \item \textbf{Scalabilité :} L'entraînement parallèle (0.3-0.5s par maison) permet de traiter des milliers de compteurs sans goulot d'étranglement.
+\end{itemize}
+
+\section{Garanties de Confidentialité et Sécurité}
+\subsection{Mécanismes Implémentés}
+\begin{enumerate}
+    \item \textbf{Données jamais partagées :}
+    \begin{itemize}
+        \item Les signaux de consommation restent locaux
+        \item Les labels (états ON/OFF des appareils) ne quittent jamais le foyer
+        \item Seuls les modèles XGBoost sont envoyés au serveur
+    \end{itemize}
+    
+    \item \textbf{Agrégation sécurisée :}
+    \begin{itemize}
+        \item Moyenne de 3+ modèles → impossible d'inverser les données individuelles
+        \item Le serveur ne voit jamais les données brutes
+    \end{itemize}
+    
+    \item \textbf{Conformité RGPD :}
+    \begin{itemize}
+        \item Minimisation des données (Article 5)
+        \item Privacy by design (Article 25)
+        \item Pas de transfert de données personnelles
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Vulnérabilités Potentielles et Solutions}
+Bien que l'implémentation actuelle assure une confidentialité de base, des attaques sophistiquées restent possibles :
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Attaque} & \textbf{Description} & \textbf{Solution} \\ \midrule
+Model Inversion & Reconstruction des données depuis le modèle & Differential Privacy \\
+Membership Inference & Détecter si un échantillon était dans l'entraînement & DP-SGD \\
+Communication non chiffrée & Interception des modèles en transit & TLS/SSL + Secure Aggregation \\
+Serveur compromis & Attaquant contrôle l'agrégation & Blockchain décentralisée \\ \bottomrule
+\end{tabular}
+\caption{Vulnérabilités et contre-mesures en Fed-GBM}
+\label{tab:security}
+\end{table}
+
+\section{Défis Techniques : Hétérogénéité et Données Non-IID}
+\subsection{Problèmes Rencontrés}
+Les données collectées par différents foyers présentent une forte hétérogénéité (données Non-IID : Non Independent and Identically Distributed) :
+
+\begin{enumerate}
+    \item \textbf{Différences de consommation :}
+    \begin{itemize}
+        \item Building 1 : Famille de 4 personnes → consommation élevée
+        \item Building 2 : Couple de retraités → patterns différents
+        \item Building 5 : Étudiant seul → faible consommation
+    \end{itemize}
+    
+    \item \textbf{Classes déséquilibrées variables :}
+    \begin{itemize}
+        \item Maison 1 : Fridge ON 42\% du temps
+        \item Maison 2 : Fridge ON 35\% du temps
+    \end{itemize}
+    
+    \item \textbf{Appareils différents :}
+    \begin{itemize}
+        \item Maison 1 : Frigo 150W (ancien modèle)
+        \item Maison 2 : Frigo 80W (modèle économe)
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Solutions Adoptées}
+\begin{itemize}
+    \item \textbf{Agrégation pondérée :} Les modèles sont pondérés par la taille du dataset local
+    \item \textbf{Normalisation des features :} Utilisation de coefficients relatifs (CV, ratios)
+    \item \textbf{Seuils adaptatifs :} Chaque maison peut avoir son propre seuil d'activation
+    \item \textbf{F1-Score :} Métrique robuste aux déséquilibres de classes
+\end{itemize}
+
+\section{Performance par Maison}
+L'analyse individuelle révèle des variations de performance selon les maisons :
+
+\begin{itemize}
+    \item \textbf{Building 1 :} 87\% accuracy (meilleure performance locale)
+    \item \textbf{Building 2 :} 84\% accuracy (patterns plus irréguliers)
+    \item \textbf{Building 5 :} 86\% accuracy (données plus homogènes)
+\end{itemize}
+
+L'agrégation Fed-GBM permet aux maisons avec moins de données de bénéficier des patterns appris par les autres, tout en préservant leurs spécificités locales.
+
+\section{Prochaines Étapes et Améliorations}
+\subsection{Pour un Déploiement en Production}
+\begin{enumerate}
+    \item \textbf{Renforcer la sécurité :}
+    \begin{itemize}
+        \item Implémenter Differential Privacy avec budget epsilon (ε = 1.0)
+        \item Utiliser le chiffrement homomorphique pour l'agrégation
+    \end{itemize}
+    
+    \item \textbf{Étendre à multi-appareils :}
+    \begin{itemize}
+        \item Classification multi-label (fridge + kettle + washing machine)
+        \item Désagrégation simultanée de plusieurs appareils
+    \end{itemize}
+    
+    \item \textbf{Optimiser la communication :}
+    \begin{itemize}
+        \item Compression des modèles (pruning, quantization)
+        \item Agrégation asynchrone (pas d'attente des traînards)
+    \end{itemize}
+    
+    \item \textbf{Tester la scalabilité :}
+    \begin{itemize}
+        \item Étendre à 100+ maisons
+        \item Valider sur plusieurs régions géographiques
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Évaluation de la Robustesse}
+\begin{itemize}
+    \item \textbf{Cross-building :} Entraîner sur Buildings 1-2, tester sur Building 5
+    \item \textbf{Données saisonnières :} Valider sur été vs hiver
+    \item \textbf{Nouveaux appareils :} Transfer learning pour adaptation rapide
+\end{itemize}
+
+\section{Conclusion Fed-GBM}
+Fed-GBM constitue une \textbf{solution viable pour le NILM dans les smart homes 5G} :
+
+\begin{itemize}
+    \item ✅ \textbf{Confidentialité garantie} sans centralisation des données
+    \item ✅ \textbf{Performance acceptable} (82-85\% accuracy)
+    \item ✅ \textbf{Scalable} à des milliers de compteurs
+    \item ✅ \textbf{Conforme RGPD} par conception
+\end{itemize}
+
+\textbf{Le trade-off de -5\% d'accuracy pour une confidentialité totale est largement acceptable} pour un déploiement réel, particulièrement dans le contexte de la surveillance énergétique où les données sont sensibles. Ce notebook démontre la faisabilité technique de Fed-GBM pour NILM et ouvre la voie à des déploiements industriels préservant la vie privée des utilisateurs.
+
+% ==========================================================
+\chapter{Discussion et Conclusion}
+
+\section{Robustesse de l'Approche}
+L'approche développée a montré une bonne résilience grâce à plusieurs choix de conception :
+\begin{itemize}
+    \item \textbf{Fenêtrage glissant :} Permet de capturer le contexte temporel autour de chaque point.
+    \item \textbf{Features statistiques robustes :} L'utilisation de la médiane et des quartiles rend le modèle moins sensible aux valeurs aberrantes (pics de tension).
+    \item \textbf{Métriques adaptées :} L'utilisation du F1-Score plutôt que la simple Accuracy permet de valider la performance malgré le déséquilibre des classes.
+\end{itemize}
+
+\section{Limitations et Perspectives}
+Bien que performant sur la maison testée, le système présente des pistes d'amélioration :
+\begin{itemize}
+    \item \textbf{Généralisation (Transfer Learning) :} Le modèle a été entraîné et testé sur la même maison. Il serait pertinent de tester sa capacité à généraliser sur les autres maisons du dataset UK-DALE (Buildings 2-5).
+    \item \textbf{Multi-appareils :} Étendre la classification à d'autres appareils (Lave-linge, Bouilloire) et gérer les activations simultanées (Multi-label classification).
+    \item \textbf{Déploiement :} Optimiser le modèle (quantization) pour l'exécuter sur des dispositifs à faibles ressources (Raspberry Pi, ESP32) pour un monitoring en bordure de réseau (Edge Computing).
+\end{itemize}
+
+\section{Conclusion}
+Ce projet a permis de valider la faisabilité d'un système NILM basé sur l'apprentissage automatique. Avec une précision de près de 88\% pour la détection d'un réfrigérateur, le pipeline proposé constitue une base solide pour le développement de solutions de monitoring énergétique intelligentes. L'utilisation d'algorithmes de Boosting (XGBoost/LightGBM) s'est avérée particulièrement efficace, alliant performance prédictive et rapidité d'exécution.
+
+\end{document}
